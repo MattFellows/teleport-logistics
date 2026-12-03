@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- The teleporter buildings now appear in the **Logistics** tab of the build menu, under **Teleporter Network**, instead of a tab of their own. With a controller (including Steam Deck) the build menu shows only its first ten tabs, and the FICSMAS update added a tenth stock tab, which made the Teleporter tab unreachable.
+
 ## 1.0.0
 
 Teleport Logistics Continued now has two version lines:

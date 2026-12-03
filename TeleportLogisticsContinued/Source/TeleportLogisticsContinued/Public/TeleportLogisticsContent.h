@@ -132,6 +132,8 @@ class TELEPORTLOGISTICSCONTINUED_API UTeleportLogisticsGameInstanceModule : publ
   public:
     UTeleportLogisticsGameInstanceModule();
     UFUNCTION(BlueprintCallable) static void PrepareRewardPresentation();
+    // Moves the teleporter buildings into the stock Logistics build menu tab.
+    static void UseLogisticsBuildCategory();
     virtual void DispatchLifecycleEvent(ELifecyclePhase Phase) override;
 };
 UCLASS()

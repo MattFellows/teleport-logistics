@@ -8,6 +8,7 @@
 #include "Brushes/SlateImageBrush.h"
 #include "UObject/UnrealType.h"
 #include "UObject/StrongObjectPtr.h"
+#include "UObject/UObjectIterator.h"
 
 namespace
 {
@@ -29,7 +30,8 @@ UTeleportLogisticsCategory::UTeleportLogisticsCategory()
 UTeleportLogisticsSubCategory::UTeleportLogisticsSubCategory()
 {
     mDisplayName = NSLOCTEXT("TeleportLogistics", "SubCategory", "Teleporter Network");
-    mMenuPriority = 0;
+    // Last in the Logistics tab, after the stock sub-categories (1-7).
+    mMenuPriority = 20;
 }
 UTeleportLogisticsDescriptor::UTeleportLogisticsDescriptor()
 {
@@ -244,10 +246,40 @@ UTeleportLogisticsTravelMilestone::UTeleportLogisticsTravelMilestone()
 void UTeleportLogisticsGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 {
     if (Phase == ELifecyclePhase::INITIALIZATION)
+    {
         PrepareRewardPresentation();
+        UseLogisticsBuildCategory();
+    }
     Super::DispatchLifecycleEvent(Phase);
     if (Phase == ELifecyclePhase::INITIALIZATION)
         UTeleportLogisticsMapHooks::Register(GetGameInstance());
+}
+
+void UTeleportLogisticsGameInstanceModule::UseLogisticsBuildCategory()
+{
+    // With a controller the build menu shows only its first ten tabs and cannot scroll.
+    // The stock game fills nine (ten during FICSMAS), so a tab of our own is unreachable
+    // on Steam Deck. Put the buildings in Logistics, under their own sub-category, instead.
+    // The Blueprint category is loaded here, after native CDO construction.
+    auto *Logistics = LoadClass<UFGCategory>(
+        nullptr, TEXT("/Game/FactoryGame/Interface/UI/InGame/BuildMenu/BuildCategories/BC_Logistics.BC_Logistics_C"),
+        nullptr, LOAD_NoWarn);
+    auto *CategoryProperty = FindFProperty<FClassProperty>(UFGItemDescriptor::StaticClass(), TEXT("mCategory"));
+    if (!Logistics || !CategoryProperty)
+    {
+        UE_LOG(LogTeleportLogistics, Warning,
+               TEXT("TeleportLogistics: Logistics build category not found; keeping the Teleporter tab"));
+        return;
+    }
+    int32 Moved = 0;
+    for (TObjectIterator<UClass> It; It; ++It)
+        if (It->IsChildOf(UTeleportLogisticsDescriptor::StaticClass()))
+        {
+            CategoryProperty->SetObjectPropertyValue_InContainer(It->GetDefaultObject(), Logistics);
+            ++Moved;
+        }
+    UE_LOG(LogTeleportLogistics, Display, TEXT("TeleportLogistics: %d buildings moved to the Logistics build tab"),
+           Moved);
 }
 
 void UTeleportLogisticsGameInstanceModule::PrepareRewardPresentation()
